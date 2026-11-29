@@ -42,3 +42,18 @@
   .decode > p { margin-bottom: 10px; }
   .decode .slot { min-height: 44px; }
 }
+
+.site > .film {
+  min-height: auto;
+  min-height: min(100svh, 520px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  padding-block: clamp(32px, 6vh, 54px);
+}
+
+.film .film-title,
+.film p {
+  margin: 0;
+}
