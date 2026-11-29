@@ -115,3 +115,91 @@ async function saveCard() {
     button.disabled = false;
   }
 }
+
+const noteFrequencies = {
+  D: 293.6648,
+  Es: 311.1270,
+  C: 261.6256,
+  H: 493.8833
+};
+
+(() => {
+  if (!window.AudioContext) return;
+
+  const controls = [
+    document.getElementById('demo-score'),
+    document.getElementById('result-score')
+  ].filter(Boolean).map(score => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'text-button';
+    button.textContent = 'Прослушать ноты';
+    const status = document.createElement('span');
+    status.className = 'micro';
+    status.setAttribute('role', 'status');
+    score.after(button, status);
+    return { button, status };
+  });
+
+  let context;
+  let playback;
+
+  function stop() {
+    if (!playback) return;
+    const { control, tones } = playback;
+    playback = null;
+    for (const tone of tones) tone.disconnect();
+    control.button.textContent = 'Прослушать ноты';
+  }
+
+  async function play(control) {
+    const wasPlaying = playback?.control === control;
+    stop();
+    control.status.textContent = '';
+    if (wasPlaying || !current) return;
+
+    const code = [...current.code];
+    const request = { control, tones: [] };
+    playback = request;
+    control.button.textContent = 'Остановить';
+    try {
+      context ??= new AudioContext();
+      await context.resume();
+      if (playback !== request) return;
+      const start = context.currentTime + 0.03;
+      code.forEach((note, index) => {
+        const time = start + index * 0.38;
+        const tone = context.createOscillator();
+        const volume = context.createGain();
+        tone.type = 'sine';
+        tone.frequency.value = noteFrequencies[note];
+        volume.gain.setValueAtTime(0, time);
+        volume.gain.linearRampToValueAtTime(0.24, time + 0.025);
+        volume.gain.exponentialRampToValueAtTime(0.001, time + 0.30);
+        tone.connect(volume);
+        volume.connect(context.destination);
+        request.tones.push(tone);
+        tone.onended = () => {
+          tone.disconnect();
+          volume.disconnect();
+          if (index === code.length - 1 && playback === request) stop();
+        };
+        tone.start(time);
+        tone.stop(time + 0.32);
+      });
+    } catch {
+      if (playback === request) {
+        stop();
+        control.status.textContent = 'Не удалось воспроизвести ноты';
+      }
+    }
+  }
+
+  for (const control of controls) {
+    control.button.addEventListener('click', () => play(control));
+  }
+  for (const id of ['restart', 'mode', 'demo-select']) {
+    document.getElementById(id)?.addEventListener(id === 'demo-select' ? 'change' : 'click', stop);
+  }
+  window.addEventListener('pagehide', stop);
+})();
