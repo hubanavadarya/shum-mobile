@@ -113,7 +113,6 @@ async function saveCard() {
 }
 
 const metricaId = 114766766;
-const analyticsPreference = 'shum-analytics';
 let analyticsEnabled = false;
 
 function trackGoal(name) {
@@ -152,25 +151,6 @@ function enableAnalytics() {
   if (!current.custom) trackGoal('qr_visit');
 }
 
-function setupAnalytics() {
-  if (location.protocol !== 'https:' || location.hostname !== 'hubanavadarya.github.io' || review || !current) return;
-  const choice = $('analytics-choice');
-  let saved;
-  try { saved = localStorage.getItem(analyticsPreference); } catch {}
-  if (saved === 'yes') {
-    enableAnalytics();
-    return;
-  }
-  if (saved === 'no') return;
-
-  choice.hidden = false;
-  function choose(value) {
-    choice.hidden = true;
-    try { localStorage.setItem(analyticsPreference, value); } catch {}
-    if (value === 'yes') enableAnalytics();
-  }
-  $('analytics-allow').onclick = () => choose('yes');
-  $('analytics-decline').onclick = () => choose('no');
+if (location.protocol === 'https:' && location.hostname === 'hubanavadarya.github.io' && !review && current) {
+  enableAnalytics();
 }
-
-setupAnalytics();
